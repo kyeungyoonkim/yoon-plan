@@ -3,14 +3,14 @@ const STORAGE_KEY = "soa-asa-plan-v6";
     const TEMPLE_TOTAL_CREDITS = 30;
 
     const TEMPLE_COURSES = [
-      { id:"tc-5108", name:"AS 5108 Actuarial Analytics", credits:3, group:"Core · 2026 Fall", soa:"SRM UEC (1/2)" },
-      { id:"tc-5104", name:"AS 5104 Short-Term Actuarial Modeling", credits:3, group:"Core · 2026 Fall", soa:"FAM UEC" },
+      { id:"tc-5108", name:"AS 5108 Actuarial Analytics", credits:3, group:"Core · 2026 Fall · GPA 4.0", soa:"SRM UEC (1/2)" },
+      { id:"tc-5104", name:"AS 5104 Short-Term Actuarial Modeling", credits:3, group:"Core · 2026 Fall · GPA 4.0", soa:"FAM UEC" },
       { id:"tc-ba5687", name:"BA 5687 MS Professional Development", credits:0, group:"Core (0 cr · 2026 Fall · 토 3회: 10/3·10/24·11/7)", soa:"0 cr" },
-      { id:"tc-rmi5104", name:"RMI 5104 Property & Liability", credits:3, group:"Selective (1/3) · 2026 Fall", soa:"—" },
-      { id:"tc-5101", name:"AS 5101 Theory of Interest (FM)", credits:3, group:"Core · 2027 Spring", soa:"Exam FM UEC · 수업으로 이수" },
-      { id:"tc-5102", name:"AS 5102 Long-Term Actuarial Modeling", credits:3, group:"Core · 2027 Spring", soa:"FAM UEC" },
-      { id:"tc-sel-2", name:"AS 5118 Advanced Actuarial Analytics", credits:3, group:"Selective (2/3) · 2027 Spring", soa:"SRM UEC (2/2)" },
-      { id:"tc-rmi5051", name:"RMI 5051 Managing Risk", credits:3, group:"Core · 2027 Spring · required", soa:"—" },
+      { id:"tc-rmi5104", name:"RMI 5104 Property & Liability", credits:3, group:"Selective (1/3) · 2026 Fall · GPA 4.0", soa:"—" },
+      { id:"tc-5101", name:"AS 5101 Theory of Interest (FM)", credits:3, group:"Core · 2027 Spring · 월수 14:00–15:15", soa:"Exam FM UEC · 수업으로 이수" },
+      { id:"tc-5102", name:"AS 5102 Long-Term Actuarial Modeling", credits:3, group:"Core · 2027 Spring · 화목 09:30–10:50", soa:"FAM UEC" },
+      { id:"tc-sel-2", name:"AS 5118 Advanced Actuarial Analytics", credits:3, group:"Selective (2/3) · 2027 Spring · 월수 09:30–10:50", soa:"SRM UEC (2/2)" },
+      { id:"tc-rmi5051", name:"RMI 5051 Managing Risk", credits:3, group:"Core · 2027 Spring · 화 18:00–20:00 온라인", soa:"—" },
       { id:"tc-sel-1", name:"AS 5114 Advanced Long Term Modeling", credits:3, group:"Selective (3/3) · 2027 Fall", soa:"ALTAM UEC" },
       { id:"tc-hcm5101", name:"Elective (3 cr)", credits:3, group:"Elective (1/2) · 2027 Fall", soa:"—" },
       { id:"tc-elec-2", name:"Elective (추가 1과목)", credits:3, group:"Elective (2/2) · 3 cr · 2027 Fall", soa:"—" }
@@ -28,6 +28,25 @@ const STORAGE_KEY = "soa-asa-plan-v6";
       { name:"BA 5687 Professional Dev", day:6, start:"—", end:"—", location:"10/3만 Alter Hall 0A231 · 10/24·11/7 온라인", note:"10/3 · 10/24 · 11/7", semester:"2026 Fall" }
     ];
     const FALL_2026_SCHEDULE_VERSION = 6;
+    const FALL_2026_GPA = "4.0";
+    const FALL_2026_TEMPLE_IDS = ["tc-5108", "tc-5104", "tc-rmi5104", "tc-ba5687"];
+    const FALL_2026_TIMELINE_IDS = ["as-5108", "as-5104", "rmi-5104", "ba-5687"];
+
+    // 2027 Spring · 5118 = Fall 5108 시간 · 5102 = Fall 5104 시간
+    const DEFAULT_SPRING_2027_SCHEDULE = [
+      { name:"AS 5118 Advanced Actuarial Analytics", day:1, start:"09:30", end:"10:50", location:"등록표 확인", semester:"2027 Spring", note:"월수 · Fall 5108 시간" },
+      { name:"AS 5118 Advanced Actuarial Analytics", day:3, start:"09:30", end:"10:50", location:"등록표 확인", semester:"2027 Spring", note:"월수 · Fall 5108 시간" },
+      { name:"AS 5101 Theory of Interest (FM)", day:1, start:"14:00", end:"15:15", location:"등록표 확인", semester:"2027 Spring" },
+      { name:"AS 5101 Theory of Interest (FM)", day:3, start:"14:00", end:"15:15", location:"등록표 확인", semester:"2027 Spring" },
+      { name:"AS 5102 Long-Term Modeling", day:2, start:"09:30", end:"10:50", location:"등록표 확인", semester:"2027 Spring", note:"화목 · Fall 5104 시간" },
+      { name:"AS 5102 Long-Term Modeling", day:4, start:"09:30", end:"10:50", location:"등록표 확인", semester:"2027 Spring", note:"화목 · Fall 5104 시간" },
+      { name:"RMI 5051 Managing Risk", day:2, start:"18:00", end:"20:00", location:"온라인", semester:"2027 Spring" }
+    ];
+    const SPRING_2027_SCHEDULE_VERSION = 7;
+    const SPRING_2027_START = "2027-01-11";
+    const SPRING_2027_END = "2027-05-04";
+    const FALL_2026_START = "2026-08-24";
+    const FALL_2026_END = "2026-12-15";
     const CIRC = 2 * Math.PI * 30;
     const JOURNEY_START = "2026-01-01";
     const JOURNEY_END = "2028-06-01";
@@ -203,7 +222,11 @@ const STORAGE_KEY = "soa-asa-plan-v6";
       classReviewRules: {
         "AS 5108": { minutes: 40, priority: true, label: "AS 5108" },
         "AS 5104": { minutes: 45, priority: true, label: "AS 5104" },
-        "RMI 5104": { minutes: 20, priority: false, label: "RMI" }
+        "RMI 5104": { minutes: 20, priority: false, label: "RMI" },
+        "AS 5118": { minutes: 40, priority: true, label: "AS 5118" },
+        "AS 5102": { minutes: 45, priority: true, label: "AS 5102" },
+        "AS 5101": { minutes: 40, priority: true, label: "FM" },
+        "RMI 5051": { minutes: 20, priority: false, label: "RMI 5051" }
       },
       // Fixed blocks only · classes + reviews merged from state.schedule at render
       timetablePhases: [
@@ -385,7 +408,7 @@ const STORAGE_KEY = "soa-asa-plan-v6";
       ruleOfThumb: [
         "Fall 수업표(5108 월수 9:30 임시 · 5104 화목 9:30 · RMI 월수 11:00–12:15 · HCM 드랍) 고정. 5108 시간은 등록표 확인. 점심 12:15–13:30 → 리뷰. · P는 1월 말 · FM은 봄 5101 수업.",
         "주간 30시간 · P 저녁 2블록(월–목·일·토) · 금 1블록 · 일 클리닉 2h · 1시 취침.",
-        "토: 롱셋 오전+저녁 P 2블록. 화·목 11:00 P 1h. 금: 20:00–21:00 OFF → 21:15 P 1블록. 봄학기: 5102 Long-Term · 5118 Advanced Analytics · 5101 FM · RMI 5051.",
+        "토: 롱셋 오전+저녁 P 2블록. 화·목 11:00 P 1h. 금: 20:00–21:00 OFF → 21:15 P 1블록. 봄학기: 5118 월수 9:30 · 5102 화목 9:30 · 5101 FM 월수 14:00–15:15 · RMI 5051 화 18:00–20:00 온라인.",
       ]
     };
 
@@ -398,10 +421,10 @@ const STORAGE_KEY = "soa-asa-plan-v6";
         { id:"oncampus-job", text:"온캠퍼스 잡 지원 준비", meta:"8/24 입학 전" }
       ]},
       { id:"sem1", name:"1학기 (Fall Y1)", period:"2026년 8/24 ~ 12/15", start:"2026-08-24", end:"2026-12-15", tasks:[
-        { id:"as-5108", text:"AS 5108 Actuarial Analytics → SRM UEC (1/2)", meta:"Fall 2026 · 5118과 함께 SRM · B- 이상", highlight:true },
-        { id:"as-5104", text:"AS 5104 Short-Term Modeling", meta:"화목 09:30 · FAM UEC 일부", highlight:true },
-        { id:"rmi-5104", text:"RMI 5104 Property & Liability", meta:"Selective · 월수 11:00 온라인", highlight:true },
-        { id:"ba-5687", text:"BA 5687 Professional Dev", meta:"0 cr · 토 3회 (10/3·10/24·11/7)" },
+        { id:"as-5108", text:"AS 5108 Actuarial Analytics → SRM UEC (1/2)", meta:"Fall 2026 · GPA 4.0 · 5118과 함께 SRM", highlight:true },
+        { id:"as-5104", text:"AS 5104 Short-Term Modeling", meta:"Fall 2026 · GPA 4.0 · FAM UEC 일부", highlight:true },
+        { id:"rmi-5104", text:"RMI 5104 Property & Liability", meta:"Fall 2026 · GPA 4.0 · Selective", highlight:true },
+        { id:"ba-5687", text:"BA 5687 Professional Dev", meta:"0 cr · Fall 2026 완료" },
         { id:"exam-p-reg", text:"Exam P 등록", meta:"마감 12/15 · 응시 1/14–25", highlight:true },
         { id:"exam-p", text:"Exam P 준비 (1월 말)", meta:"window 1/14–25 · 등록 12/15 · TIA P", highlight:true },
         { id:"project", text:"project", meta:"Health rate memo + Life term memo", highlight:true },
@@ -421,10 +444,10 @@ const STORAGE_KEY = "soa-asa-plan-v6";
         { id:"winter-rest", text:"휴식", meta:"컨디션" }
       ]},
       { id:"sem2", name:"2학기 (Spring Y1)", period:"2027년 1/11 ~ 5/4", start:"2027-01-11", end:"2027-05-04", tasks:[
-        { id:"as-5101", text:"AS 5101 Theory of Interest → FM UEC", meta:"수업 · SOA FM 시험 안 침", highlight:true },
-        { id:"as-5102-5104", text:"AS 5102 Long-Term Modeling → FAM UEC 완성", meta:"Fall 5104 + Spring 5102", highlight:true },
-        { id:"as-5118", text:"AS 5118 Advanced Analytics → SRM UEC (2/2)", meta:"5108(Fall)+5118 · PA 등록에 SRM credit 필요", highlight:true },
-        { id:"rmi-5051", text:"RMI 5051 Managing Risk", meta:"Core required · Spring 2027", highlight:true },
+        { id:"as-5101", text:"AS 5101 Theory of Interest → FM UEC", meta:"월수 14:00–15:15 · SOA FM 시험 안 침", highlight:true },
+        { id:"as-5102-5104", text:"AS 5102 Long-Term Modeling → FAM UEC 완성", meta:"화목 09:30–10:50 · Fall 5104 + Spring 5102", highlight:true },
+        { id:"as-5118", text:"AS 5118 Advanced Analytics → SRM UEC (2/2)", meta:"월수 09:30–10:50 · 5108(Fall)+5118 · PA 등록에 SRM credit 필요", highlight:true },
+        { id:"rmi-5051", text:"RMI 5051 Managing Risk", meta:"화 18:00–20:00 · 온라인 · Core required", highlight:true },
         { id:"uec-apply", text:"성적 나오면 UEC 바로 신청", meta:"SRM·FAM·FM · PA 등록(9/14) 전에 SRM credit", highlight:true },
         { id:"cpt-pt", text:"CPT 파트타임 인턴", meta:"커리어" }
       ]},
@@ -629,7 +652,7 @@ const STORAGE_KEY = "soa-asa-plan-v6";
       {
         when: "2027 Spring · 네 과목",
         tier: "best", tierLabel: "수업",
-        pick: "5102 Long-Term · 5118 Advanced Analytics · 5101 FM · RMI 5051",
+        pick: "5118 월수 9:30 · 5102 화목 9:30 · 5101 FM 월수 14:00 · RMI 5051 화 18:00 온라인",
         cost: "학비 포함",
         costDetail: "FM은 SOA 시험 대신 5101 · RMI 5051 required",
         plan: "P는 SOA 시험. 봄에 SRM·FAM·FM 수업 → 성적 나오자마자 UEC 신청 (PA 등록에 SRM credit).",

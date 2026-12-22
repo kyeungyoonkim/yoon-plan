@@ -954,12 +954,39 @@ let state;
       return DEFAULT_FALL_2026_SCHEDULE.map(c => ({ ...c }));
     }
 
+    function applySpring2027Schedule() {
+      return DEFAULT_SPRING_2027_SCHEDULE.map(c => ({ ...c }));
+    }
+
+    function applyFall2026Completion(st) {
+      if (st.fall2026GpaApplied) return st;
+      const templeChecked = { ...(st.templeChecked || {}) };
+      FALL_2026_TEMPLE_IDS.forEach(id => { templeChecked[id] = true; });
+      const timelineChecked = { ...(st.timelineChecked || {}) };
+      FALL_2026_TIMELINE_IDS.forEach(id => { timelineChecked[id] = true; });
+      return { ...st, templeChecked, timelineChecked, fall2026Gpa: FALL_2026_GPA, fall2026GpaApplied: true };
+    }
+
+    function isClassInSession(c, iso) {
+      const sem = String((c && c.semester) || "");
+      const day = iso || localDateStr();
+      if (/2026 Fall/i.test(sem)) return day >= FALL_2026_START && day <= FALL_2026_END;
+      if (/2027 Spring/i.test(sem)) return day >= SPRING_2027_START && day <= SPRING_2027_END;
+      return true;
+    }
+
     function withDefaultSchedule(st) {
-      const ver = st.fallScheduleVersion || 0;
+      const ver = st.springScheduleVersion || 0;
       let next = st;
-      if ((st.schedule || []).length === 0 || ver < FALL_2026_SCHEDULE_VERSION) {
-        next = { ...next, schedule: applyFall2026Schedule(), fallScheduleVersion: FALL_2026_SCHEDULE_VERSION };
+      if ((st.schedule || []).length === 0 || ver < SPRING_2027_SCHEDULE_VERSION) {
+        next = {
+          ...next,
+          schedule: applySpring2027Schedule(),
+          springScheduleVersion: SPRING_2027_SCHEDULE_VERSION,
+          fallScheduleVersion: FALL_2026_SCHEDULE_VERSION
+        };
       }
+      next = applyFall2026Completion(next);
       const goalVer = next.studyGoalVersion || 0;
       if (goalVer < STUDY_GOAL_VERSION) {
         next = {
@@ -1632,7 +1659,7 @@ let state;
 
     function applyBackupPayload(p) {
       const reqChecked = p.reqChecked || {};
-      state = {
+      state = withDefaultSchedule({
         ...defaultState(), ...p,
         reqChecked,
         timelineChecked: p.timelineChecked || {},
@@ -1640,8 +1667,8 @@ let state;
         examStatus: migrateExamStatus(reqChecked, p.examStatus),
         projectChecked: p.projectChecked || {},
         researchChecked: p.researchChecked || {},
-        schedule: (p.schedule && p.schedule.length) ? p.schedule : applyFall2026Schedule(),
-      };
+        schedule: (p.schedule && p.schedule.length) ? p.schedule : applySpring2027Schedule(),
+      });
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       scheduleCloudSync();
       render();
@@ -2993,7 +3020,9 @@ let state;
       document.getElementById("templeCreditsDone").textContent = tp.doneCr;
       document.getElementById("templeBar").style.width = tp.pct + "%";
       const dashSub = document.getElementById("templeDashSub");
-      if (dashSub) dashSub.textContent = tp.leftCr + " cr · " + tp.remainingPct + "% 남음";
+      if (dashSub) dashSub.textContent = "Fall GPA " + (state.fall2026Gpa || FALL_2026_GPA) + " · " + tp.doneCr + "/" + tp.total + " cr";
+      const gpaEl = document.getElementById("templeFallGpa");
+      if (gpaEl) gpaEl.textContent = "Fall 2026 GPA " + (state.fall2026Gpa || FALL_2026_GPA);
 
       document.getElementById("templeCourseList").innerHTML = TEMPLE_COURSES.map(c => `
         <li class="${isTempleChecked(c.id)?"checked":""}" data-id="${c.id}">
@@ -3168,7 +3197,8 @@ let state;
 
     function mergeDayTimetable(day, templates, phase) {
       const useFall = phase?.useFallSchedule !== false;
-      const rawClasses = useFall ? (state.schedule || []).filter(c => c.day === day) : [];
+      const todayIso = localDateStr();
+      const rawClasses = useFall ? (state.schedule || []).filter(c => c.day === day && isClassInSession(c, todayIso)) : [];
       const classes = rawClasses
         .filter(c => c.start && c.start !== "—")
         .map(c => ({
@@ -3291,8 +3321,8 @@ let state;
           <div class="day-name">${DAY_NAMES[d]}</div>
           ${classes.length ? classes.map((c, idx) => {
             const realIdx = state.schedule.indexOf(c);
-            const when = c.note || (c.start === "—" ? "" : `${c.start}-${c.end}`);
-            const meta = [when, c.location].filter(Boolean).join(" · ");
+            const when = c.start === "—" ? "" : `${c.start}-${c.end}`;
+            const meta = [when, c.note, c.location].filter(Boolean).join(" · ");
             return `<div class="class-chip" data-idx="${realIdx}" title="클릭하면 삭제">
               <div class="t">${c.name}</div>
               <div class="m">${meta || "—"}</div>
@@ -3317,11 +3347,12 @@ let state;
       // Today classes on dashboard (optional element)
       const todayEl = document.getElementById("todayClasses");
       if (todayEl) {
-        const todayClasses = (state.schedule || []).filter(c => c.day === today)
+        const todayIso = localDateStr();
+        const todayClasses = (state.schedule || []).filter(c => c.day === today && isClassInSession(c, todayIso))
           .sort((a, b) => String(a.start).localeCompare(String(b.start)));
         todayEl.innerHTML = todayClasses.length
           ? todayClasses.map(c => {
-              const when = c.note || (c.start === "—" ? "" : `${c.start}-${c.end}`);
+              const when = c.start === "—" ? (c.note || "") : `${c.start}-${c.end}`;
               return `<li>${when ? `<strong>${when}</strong> ` : ""}${c.name}${c.location ? " @ " + c.location : ""}</li>`;
             }).join("")
           : "<li>오늘 등록된 수업 없음 · <span style='cursor:pointer;color:var(--accent)' onclick=\"switchTab('schedule')\">시간표 추가</span></li>";
@@ -3569,7 +3600,7 @@ let state;
           start: document.getElementById("clsStart").value || "10:00",
           end: document.getElementById("clsEnd").value || "11:30",
           location: document.getElementById("clsLoc").value.trim(),
-          semester: document.getElementById("clsSemester").value.trim() || "2026 Fall"
+          semester: document.getElementById("clsSemester").value.trim() || "2027 Spring"
         });
         document.getElementById("clsName").value = "";
         document.getElementById("clsLoc").value = "";
@@ -3582,6 +3613,14 @@ let state;
         state.fallScheduleVersion = FALL_2026_SCHEDULE_VERSION;
         saveState();
         toast("2026 Fall 시간표 적용됨");
+      };
+      const springBtn = document.getElementById("btnLoadSpring2027");
+      if (springBtn) springBtn.onclick = () => {
+        if (state.schedule && state.schedule.length && !confirm("기존 시간표를 2027 Spring으로 교체할까요?")) return;
+        state.schedule = applySpring2027Schedule();
+        state.springScheduleVersion = SPRING_2027_SCHEDULE_VERSION;
+        saveState();
+        toast("2027 Spring 시간표 적용됨");
       };
 
       document.getElementById("btnExportData").onclick = exportBackup;
