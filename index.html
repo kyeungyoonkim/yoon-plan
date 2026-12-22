@@ -279,6 +279,13 @@
       border-width: 1px !important; text-align: center;
     }
     .pomo-topic:focus { box-shadow: 0 0 0 2px var(--accent-dim); }
+    .topic-chips { display: flex; gap: 0.3rem; justify-content: center; flex-wrap: wrap; margin: -0.15rem 0 0.5rem; }
+    .topic-chip {
+      font: inherit; font-size: 0.72rem; font-weight: 600; padding: 0.22rem 0.55rem;
+      border: 1px solid var(--border); border-radius: 999px; background: var(--surface2); color: var(--muted); cursor: pointer;
+    }
+    .topic-chip:hover { color: var(--text); }
+    .topic-chip.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
     .pomo-actions { display: flex; gap: 0.4rem; justify-content: center; flex-wrap: wrap; margin-bottom: 0.4rem; }
     .pomo-over-choice { display: grid; gap: 0.35rem; margin: 0 0 0.55rem; }
     .pomo-over-choice[hidden] { display: none; }
@@ -769,6 +776,12 @@
         </div>
         <div class="pomo-bar-wrap"><div class="pomo-bar-fill" id="pomoProgressBar"></div></div>
         <input type="text" id="pomoTopic" class="pomo-topic" placeholder="지금 할 일" />
+        <div class="topic-chips" data-topic-for="pomoTopic">
+          <button type="button" class="topic-chip" data-topic-chip="FAM">FAM</button>
+          <button type="button" class="topic-chip" data-topic-chip="SRM">SRM</button>
+          <button type="button" class="topic-chip" data-topic-chip="FM">FM</button>
+          <button type="button" class="topic-chip" data-topic-chip="P">P</button>
+        </div>
         <div class="pomo-actions">
           <button type="button" class="btn-pomo-go" id="btnPomoStart">▶ 시작</button>
           <button type="button" class="btn-action" id="btnPomoPause" hidden>일시정지</button>
@@ -791,6 +804,12 @@
         <div class="card-title">스톱워치</div>
         <div class="stopwatch-time" id="stopwatchDisplay">0:00</div>
         <input type="text" id="stopwatchTopic" class="pomo-topic" placeholder="지금 할 일" />
+        <div class="topic-chips" data-topic-for="stopwatchTopic">
+          <button type="button" class="topic-chip" data-topic-chip="FAM">FAM</button>
+          <button type="button" class="topic-chip" data-topic-chip="SRM">SRM</button>
+          <button type="button" class="topic-chip" data-topic-chip="FM">FM</button>
+          <button type="button" class="topic-chip" data-topic-chip="P">P</button>
+        </div>
         <div class="pomo-actions">
           <button type="button" class="btn-pomo-go" id="btnSwStart">▶ 시작</button>
           <button type="button" class="btn-action" id="btnSwPause" hidden>일시정지</button>
@@ -1069,7 +1088,7 @@
   </div>
   <div class="toast" id="toast">저장됨</div>
 
-  <script src="js/data.js?v=20261116d"></script>
-  <script defer src="js/app.js?v=20261116d"></script>
+  <script src="js/data.js?v=20261222a"></script>
+  <script defer src="js/app.js?v=20261222a"></script>
 </body>
 </html>

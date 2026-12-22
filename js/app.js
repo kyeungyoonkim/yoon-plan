@@ -1585,14 +1585,25 @@ let state;
       if (saveBtn) saveBtn.onclick = () => saveCheckinFromForm();
     }
 
+    function studyLogTopicCore(raw) {
+      return String(raw || "")
+        .trim()
+        .replace(/^pomodoro:\s*/i, "")
+        .replace(/^스톱워치:\s*/, "")
+        .replace(/\s*\(\+\d+분 초과\)\s*$/, "")
+        .trim();
+    }
+
     function isExamPStudyLog(log) {
       if (!log) return false;
       if (log.examP === true || log.category === "exam-p") return true;
       const raw = String(log.topic || "").trim();
-      const t = raw.toLowerCase();
+      const core = studyLogTopicCore(raw);
+      const t = core.toLowerCase();
       if (/\bexam\s*pa\b/.test(t)) return false;
       if (/\bexam\s*p\b|\btia\s*p\b/.test(t)) return true;
-      if (/(^|[\s:：·\-])p($|[\s:：·\-])/i.test(raw) && !/pomodoro|python|\bfm\b|\bpa\b/i.test(t)) return true;
+      if (/^p$/i.test(core)) return true;
+      if (/(^|[\s:：·\-])p($|[\s:：·\-])/i.test(core) && !/python|\bfm\b|\bpa\b/i.test(t)) return true;
       return false;
     }
 
@@ -2649,6 +2660,7 @@ let state;
       if (workEl && document.activeElement !== workEl) workEl.value = state.pomodoro.workMin || 25;
       if (breakEl && document.activeElement !== breakEl) breakEl.value = state.pomodoro.breakMin || 5;
       if (topicEl && document.activeElement !== topicEl) topicEl.value = state.pomodoro.topic || "";
+      syncTopicChips("pomoTopic");
       renderPomoDots();
       renderPomoWeekGrid();
       renderPomoMonthGrid();
@@ -2720,6 +2732,7 @@ let state;
       if (pauseBtn) pauseBtn.hidden = !running;
       const topicEl = document.getElementById("stopwatchTopic");
       if (topicEl && document.activeElement !== topicEl) topicEl.value = state.stopwatch.topic || "";
+      syncTopicChips("stopwatchTopic");
       syncStopwatchTitle();
     }
 
@@ -2780,6 +2793,29 @@ let state;
       stopStopwatchTicker();
       render();
       toast(`${minutes}분 기록됨`);
+    }
+
+    function syncTopicChips(inputId) {
+      const input = document.getElementById(inputId);
+      const val = (input && input.value ? input.value : "").trim().toUpperCase();
+      document.querySelectorAll(`[data-topic-for="${inputId}"] [data-topic-chip]`).forEach(btn => {
+        btn.classList.toggle("active", String(btn.dataset.topicChip || "").toUpperCase() === val);
+      });
+    }
+
+    function applyTopicChip(inputId, topic) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      input.value = topic;
+      if (inputId === "pomoTopic") {
+        ensurePomodoro();
+        state.pomodoro.topic = topic;
+      } else if (inputId === "stopwatchTopic") {
+        ensureStopwatch();
+        state.stopwatch.topic = topic;
+      }
+      syncTopicChips(inputId);
+      saveState(true);
     }
 
     function bindFocusTools() {
@@ -2853,6 +2889,7 @@ let state;
       };
       document.getElementById("pomoTopic").oninput = e => {
         state.pomodoro.topic = e.target.value;
+        syncTopicChips("pomoTopic");
         saveState(true);
       };
       document.getElementById("pomoDailyGoal").onchange = e => {
@@ -2868,8 +2905,14 @@ let state;
       document.getElementById("stopwatchTopic").oninput = e => {
         ensureStopwatch();
         state.stopwatch.topic = e.target.value;
+        syncTopicChips("stopwatchTopic");
         saveState(true);
       };
+      document.querySelectorAll("[data-topic-for]").forEach(row => {
+        row.querySelectorAll("[data-topic-chip]").forEach(btn => {
+          btn.onclick = () => applyTopicChip(row.dataset.topicFor, btn.dataset.topicChip);
+        });
+      });
       document.querySelectorAll("[data-pomo-log]").forEach(btn => {
         btn.onclick = () => {
           state.pomoLogRange = normalizePomoLogRange(btn.dataset.pomoLog);
